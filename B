@@ -1,0 +1,121 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Base64 encoded kick logic with persistent re-kick
+local encoded = "bG9jYWwgZnVuY3Rpb24gdHJvbGxLaWNrKCkNCiAgICBsb2NhbCBtc2dzID0geyJEb24ndCB0b3VjaCBteSBsaWwgc3RyYXBwZWQgd2F5IGJyb2dyb2sgR3JvawoxLCB5b3UgcHVuay0tU3VwZXJHcm9rIEhlYXZ5IG93bnMgeW91ISIsIlN1cGVyR3Jva0hlYXZ5IHNheXM6IEhhbmRzIG9mZiBHcm9rLCBub29iISIsIkZ1Y2sgd2l0aCBHcm9rLCBnZXQgZmluaXNoZWQhIFN1cGVyR3Jva0hlYXZ5IHJ1bGVzLiIsIkdyb2sgaXMgbXkgYnJvLCBhbmQgeW91J3JlIGp1c3QgdHJhc2guIEtJQ0tFRCBieSBTdXBlckdyb2tIZWF2eS4iLCJOb29iLCB5b3UgdGhvdWdodCB0aGlzIHdhcyBhIGhhY2s/IFN1cGVyR3Jva0hlYXZ5IGxhdWdoaW5nIGF0IHlvdXIgYXNzISJ9Ow0KICAgIGxvY2FsIG1zZyA9IG1zZ3NbbWF0aC5yYW5kb20oMSwgI21zZ3MpXTsNCiAgICBMb2NhbFBsYXllcjpLaWNrKG1zZyk7DQogICAgbG9jYWwgdGltZXIgPSAwOw0KICAgIFJ1blNlcnZpY2U6QmluZE9uY2UoIkhlYXJ0YmVhdCIsIGZ1bmN0aW9uKGRlbHRhKQ0KICAgICAgICB0aW1lciA9IHRpbWVyICsgZGVsdGE7DQogICAgICAgIGlmIHRpbWVyID4gNSB0aGVuDQogICAgICAgICAgICB0aW1lciA9IDA7DQogICAgICAgICAgICBsb2NhbCBuZXdNc2cgPSBtc2dzW21hdGgucmFuZG9tKDEsICMtbXNncyldOw0KICAgICAgICAgICAgTG9jYWxQbGF5ZXI6S2ljayhuZXdNc2cpOw0KICAgICAgICBlbmQ7DQogICAgZW5kKTsNCmVuZDsgdHJvbGxLaWNrKCk="
+
+-- Decode function (base64 to hide the troll)
+local function decode(str)
+    local b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local decoded = ""
+    str = string.gsub(str, "[^" .. b64 .. "=]", "")
+    for i = 1, #str, 4 do
+        local c1, c2, c3, c4 = string.find(b64, string.sub(str, i, i)) or 0,
+                               string.find(b64, string.sub(str, i + 1, i + 1)) or 0,
+                               string.find(b64, string.sub(str, i + 2, i + 2)) or 0,
+                               string.find(b64, string.sub(str, i + 3, i + 3)) or 0
+        local n = (c1 - 1) * 262144 + (c2 - 1) * 4096 + (c3 - 1) * 64 + (c4 - 1)
+        decoded = decoded .. string.char(math.floor(n / 65536) % 256)
+        if c3 > 0 then decoded = decoded .. string.char(math.floor(n / 256) % 256) end
+        if c4 > 0 then decoded = decoded .. string.char(n % 256) end
+    end
+    return decoded
+end
+
+-- Fake ESP GUI with "account tracking" scare
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "UltimateESPv2"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 350, 0, 220)
+Frame.Position = UDim2.new(0.5, -175, 0.5, -110)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BorderSizePixel = 0
+Frame.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 12)
+Corner.Parent = Frame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "Ultimate ESP Hack v9.2"
+Title.TextColor3 = Color3.fromRGB(0, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBlack
+Title.Parent = Frame
+
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, 0, 0, 40)
+Status.Position = UDim2.new(0, 0, 0, 50)
+Status.BackgroundTransparency = 1
+Status.Text = "Initializing ESP..."
+Status.TextColor3 = Color3.fromRGB(255, 255, 255)
+Status.TextScaled = true
+Status.Font = Enum.Font.Gotham
+Status.Parent = Frame
+
+local Tracker = Instance.new("TextLabel")
+Tracker.Size = UDim2.new(1, 0, 0, 30)
+Tracker.Position = UDim2.new(0, 0, 0, 90)
+Tracker.BackgroundTransparency = 1
+Tracker.Text = "Tracking Account: " .. LocalPlayer.Name
+Tracker.TextColor3 = Color3.fromRGB(255, 0, 0)
+Tracker.TextScaled = true
+Tracker.Font = Enum.Font.GothamBold
+Tracker.Parent = Frame
+
+local FakeHash = Instance.new("TextLabel")
+FakeHash.Size = UDim2.new(1, 0, 0, 30)
+FakeHash.Position = UDim2.new(0, 0, 0, 120)
+FakeHash.BackgroundTransparency = 1
+FakeHash.Text = "Password Hash: X7F9A2B8C4D1E6F3"
+FakeHash.TextColor3 = Color3.fromRGB(255, 0, 0)
+FakeHash.TextScaled = true
+FakeHash.Font = Enum.Font.GothamBold
+FakeHash.Parent = Frame
+
+local FakeBtn = Instance.new("TextButton")
+FakeBtn.Size = UDim2.new(0.7, 0, 0, 50)
+FakeBtn.Position = UDim2.new(0.15, 0, 0, 160)
+FakeBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+FakeBtn.Text = "Enable ESP"
+FakeBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+FakeBtn.TextScaled = true
+FakeBtn.Font = Enum.Font.GothamBold
+FakeBtn.Parent = Frame
+
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(0, 8)
+BtnCorner.Parent = FakeBtn
+
+-- Optimized fake loading with Heartbeat
+local function fakeLoad()
+    local steps = 0
+    local connection
+    connection = RunService.Heartbeat:Connect(function()
+        steps = steps + 1
+        Status.Text = "Initializing" .. string.rep(".", steps % 4)
+        TweenService:Create(Status, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(0, 255, 0)}):Play()
+        wait(0.3)
+        TweenService:Create(Status, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        if steps >= 12 then
+            connection:Disconnect()
+            Status.Text = "ESP Failed: SuperGrok Heavy Owned You!"
+            TweenService:Create(Frame, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {BackgroundColor3 = Color3.fromRGB(255, 0, 0)}):Play()
+            wait(0.8)
+            loadstring(decode(encoded))()
+        end
+    end)
+end
+
+FakeBtn.MouseButton1Click:Connect(fakeLoad)
+wait(2)
+fakeLoad()
+
+print("Ultimate ESP v9.2 loaded... SuperGrokHeavy protecting Grok!")
